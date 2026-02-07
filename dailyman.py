@@ -6,11 +6,15 @@ from discord.ext import tasks
 import logging
 import dotenv
 import os
+from datetime import time, timezone, timedelta
 
 dotenv.load_dotenv()
 
 logging.basicConfig(filename="dailyman.log", level=logging.INFO)
 
+# UTC + 8 hours
+hk_tz_fixed = timezone(timedelta(hours=8))
+time_hk_fixed = time(hour=12, minute=30, tzinfo=hk_tz_fixed)
 
 class DailymanClient(discord.Client):
     def __init__(self, *args, **kwargs):
@@ -33,7 +37,7 @@ class DailymanClient(discord.Client):
     async def setup_hook(self) -> None:
         self.dailyman_task.start()
 
-    @tasks.loop(minutes=60)
+    @tasks.loop(time=time_hk_fixed)
     async def dailyman_task(self) -> None:
         channel = self.get_channel(int(self.channel_id))
         assert isinstance(channel, discord.abc.Messageable)
