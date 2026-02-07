@@ -1,0 +1,41 @@
+#!/bin/bash
+
+# Behold, a horribly written bash script to randomly select and print a manpage.
+PATH_TO_MAN_PAGES="/usr/share/man"
+
+# Choose a random directory from man1 to man 9.
+# If we don't match the numbers, it may give us `mann`. Not sure what that folder contains.
+MAN_DIRS=($(ls $PATH_TO_MAN_PAGES | grep "man[0-9]")) 
+NUM_MAN_DIRS=$(ls $PATH_TO_MAN_PAGES | grep -c "man[0-9]")
+RANDOM_IDX=$(($RANDOM % NUM_MAN_DIRS))
+RANDOM_DIR=${MAN_DIRS[RANDOM_IDX]}
+
+echo "Random man section of the day: $RANDOM_DIR"
+
+DIR_NUM_REGEX_PATTERN="([0-9])" 
+if [[ "$RANDOM_DIR" =~ $DIR_NUM_REGEX_PATTERN ]]; then 
+    # From the selected directory, extract the directory number via the regex.
+    # This is for precise man page lookup later, e.g. man 5 passwd
+    DIR_NUM=${BASH_REMATCH[0]}     
+
+    # Choose a random man file from the directory.
+    MAN_FILES_IN_DIR=($(ls $PATH_TO_MAN_PAGES/$RANDOM_DIR))
+    NUM_MAN_FILES_IN_DIR=($(ls $PATH_TO_MAN_PAGES/$RANDOM_DIR | grep -c ""))
+    RANDOM_MAN_FILE_IDX=$(($RANDOM % NUM_MAN_FILES_IN_DIR))
+    RANDOM_MAN_FILE=${MAN_FILES_IN_DIR[RANDOM_MAN_FILE_IDX]}
+   
+    # We want to match on the manpage name.
+    # e.g. sudo.8.gz -> sudo
+    PAGE_NAME_REGEX_PATTERN="^(.+)\.[0-9]"
+    echo "Random man file: $RANDOM_MAN_FILE"
+    if [[ "$RANDOM_MAN_FILE" =~ $PAGE_NAME_REGEX_PATTERN ]]; then 
+        PAGE_NAME=${BASH_REMATCH[1]}
+        man $DIR_NUM $PAGE_NAME
+    else
+        echo "Regex failed. Man page name could not be extracted."
+    fi
+else
+    echo "Regex failed. Directory number could not be extracted."
+    exit
+fi
+
